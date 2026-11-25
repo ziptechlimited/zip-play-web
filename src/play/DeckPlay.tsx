@@ -1,0 +1,186 @@
+import { useEffect, useReducer, useState } from 'react';
+import { Armchair, Eye, X } from 'lucide-react';
+import { deckReducer, initDeck, mirrorDeck, newSeed, type Card, type DeckState, type GameInfo, type GroupType, type MirrorView } from '@shared/engine';
+import { GROUP_COLOR } from '../lib/content';
+import { beep, keepAwake, vibrate } from '../lib/device';
+import { Button, Pill } from '../components/ui';
+
+interface Props {
+  game: GameInfo;
+  group: GroupType;
+  players: string[];
+  cards: Record<string, Card>;
+  onExit: () => void;
+  onMirror?: (view: MirrorView) => void;
+}
+
+/** Plays Truth or Dare, Never Have I Ever, Would You Rather, Hot Seat and Finish the Verse. */
+export default function DeckPlay({ game, group, players, cards, onExit, onMirror }: Props) {
+  const turnBased = game.config?.turnBased === true;
+  const seatSeconds = (game.config?.timerSeconds as number | undefined) ?? 60;
+  const color = GROUP_COLOR[group];
+  const [s, dispatch] = useReducer(deckReducer, undefined, (): DeckState => {
+    const st = initDeck({ game: game.id, players, seed: newSeed(), cards: Object.values(cards).map((c) => ({ id: c.id, kind: c.kind ?? null })) });
+    return turnBased ? st : deckReducer(st, { type: 'draw' });
+  });
+  const [seatEndsAt, setSeatEndsAt] = useState<number | null>(null);
+  const [seatOver, setSeatOver] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const card = s.currentCardId ? cards[s.currentCardId] : null;
+  const player = s.players[s.turn];
+
+  useEffect(() => {
+    keepAwake(true);
+    return () => void keepAwake(false);
+  }, []);
+
+  useEffect(() => {
+    if (seatEndsAt === null) return;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= seatEndsAt) {
+        beep(220, 600);
+        vibrate([200, 100, 200]);
+        setSeatEndsAt(null);
+        setSeatOver(true);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [seatEndsAt]);
+
+  useEffect(() => {
+    if (!onMirror) return;
+    const p = s.players[s.turn];
+    const headline = game.id === 'hot-seat'
+      ? seatOver ? `${p} survived the hot seat` : `${p} is in the hot seat`
+      : game.id === 'truth-or-dare' ? `${p}'s turn` : `Card ${s.drawn}`;
+    onMirror(mirrorDeck(s, game, group, cards, {
+      headline,
+      kindLabel: (k) => (game.config?.kindLabels as Record<string, Record<string, string>> | undefined)?.[group]?.[k] ?? k[0].toUpperCase() + k.slice(1),
+      remainingMs: seatEndsAt === null ? null : Math.max(0, seatEndsAt - Date.now()),
+    }));
+  }, [s, seatEndsAt, seatOver, onMirror, game, group, cards]);
+
+  const kindLabel = (kind: string) => {
+    const labels = game.config?.kindLabels as Record<string, Record<string, string>> | undefined;
+    return labels?.[group]?.[kind] ?? kind[0].toUpperCase() + kind.slice(1);
+  };
+
+  const cardFace = (label?: string) => (
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
+      {label && <Pill color={color}>{label}</Pill>}
+      {card?.options ? (
+        <div className="grid w-full gap-3">
+          <div className="text-lg text-subtle">Would you rather…</div>
+          <Option text={card.options[0]} color={color} />
+          <div className="text-lg font-black text-faint">OR</div>
+          <Option text={card.options[1]} color="#8b5cf6" />
+        </div>
+      ) : (
+        <div className="text-[clamp(26px,6.5vw,34px)] font-extrabold leading-snug">{card?.text}</div>
+      )}
+      {card?.answer &&
+        (s.revealed ? (
+          <div className="text-xl font-bold leading-snug" style={{ color }}>{card.answer}</div>
+        ) : (
+          <Button variant="outline" className="flex items-center gap-2" onClick={() => dispatch({ type: 'reveal' })}>
+            <Eye size={18} /> Reveal
+          </Button>
+        ))}
+    </div>
+  );
+
+  const whose = (verb: string) => (
+    <div className="text-center">
+      <div className="text-4xl font-black" style={{ color }}>{player}</div>
+      {verb && <div className="text-subtle">{verb}</div>}
+    </div>
+  );
+
+  let body;
+  if (game.id === 'truth-or-dare') {
+    body = !card ? (
+      <>
+        <div className="flex flex-1 items-center justify-center">{whose('your turn: choose one')}</div>
+        <div className="flex gap-3">
+          {(['truth', 'dare'] as const).map((k) => (
+            <Button key={k} variant={k === 'truth' ? 'primary' : 'brand'} className="h-32 flex-1 !text-[26px] font-black" onClick={() => dispatch({ type: 'draw', kind: k })}>
+              {kindLabel(k)}
+            </Button>
+          ))}
+        </div>
+      </>
+    ) : (
+      <>
+        {whose('')}
+        {cardFace(kindLabel(s.currentKind!))}
+        <div className="flex gap-3">
+          <Button variant="outline" className="flex-1" onClick={() => dispatch({ type: 'draw', kind: s.currentKind })}>Skip</Button>
+          <Button className="flex-[2]" onClick={() => dispatch({ type: 'nextTurn' })}>Done: next player</Button>
+        </div>
+      </>
+    );
+  } else if (game.id === 'hot-seat') {
+    if (seatEndsAt === null && !seatOver) {
+      body = (
+        <>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+            <Armchair size={72} style={{ color }} />
+            {whose('is in the hot seat')}
+            <p className="text-subtle">{seatSeconds} seconds of rapid-fire questions. No dodging!</p>
+          </div>
+          <Button onClick={() => { dispatch({ type: 'draw' }); setSeatEndsAt(Date.now() + seatSeconds * 1000); setNow(Date.now()); }}>
+            Start the clock
+          </Button>
+        </>
+      );
+    } else if (seatOver) {
+      body = (
+        <>
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <h1 className="text-[32px] font-extrabold">Time's up!</h1>
+            <p className="mt-2 text-subtle">{player} survived the hot seat.</p>
+          </div>
+          <Button onClick={() => { dispatch({ type: 'nextTurn' }); setSeatOver(false); }}>Next player</Button>
+        </>
+      );
+    } else {
+      const left = Math.max(0, Math.ceil((seatEndsAt! - now) / 1000));
+      body = (
+        <>
+          <div className="text-center text-5xl font-black" style={{ color: left <= 5 ? '#ff5c6c' : color }}>{left}</div>
+          <div className="text-center text-subtle">Asking {player}</div>
+          {cardFace()}
+          <Button onClick={() => dispatch({ type: 'draw' })}>Next question</Button>
+        </>
+      );
+    }
+  } else {
+    body = (
+      <>
+        {cardFace()}
+        <Button onClick={() => dispatch({ type: 'draw' })}>Next card</Button>
+      </>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-5 pt-3">
+      <div className="mb-2 flex items-center gap-2">
+        <button type="button" aria-label="Close" onClick={onExit} className="-ml-2 rounded-full p-2 text-subtle hover:bg-surface"><X /></button>
+        <span className="flex-1 text-lg font-bold">{game.groupNames?.[group] ?? game.name}</span>
+        <span className="text-faint">#{s.drawn}</span>
+      </div>
+      {body}
+    </div>
+  );
+}
+
+function Option({ text, color }: { text: string; color: string }) {
+  return (
+    <div className="rounded-3xl border-2 p-5 text-[clamp(20px,5.5vw,24px)] font-extrabold leading-snug" style={{ background: `${color}24`, borderColor: `${color}80` }}>
+      {text}
+    </div>
+  );
+}

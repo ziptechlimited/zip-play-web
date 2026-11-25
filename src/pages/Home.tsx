@@ -1,0 +1,56 @@
+import { ChevronRight, LogIn, PartyPopper } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { GROUPS, GROUP_POLICY, allowedTiers } from '@shared/engine';
+import { APP_NAME, GROUP_COLOR } from '../lib/content';
+import { useSession } from '../lib/session';
+import { GROUP_ICON } from '../components/icons';
+import { IconBadge, Page, Tile } from '../components/ui';
+
+/** Step 1 of every session: what kind of group is playing? */
+export default function Home() {
+  const { session, chooseGroup } = useSession();
+  const navigate = useNavigate();
+  return (
+    <Page>
+      <div className="flex items-center gap-3">
+        <IconBadge color="#8b5cf6" size={40}><PartyPopper size={22} /></IconBadge>
+        <span className="flex-1 text-xl font-bold">{APP_NAME}</span>
+        <button type="button" onClick={() => navigate('/join')}
+          className="inline-flex items-center gap-2 rounded-2xl border-2 border-line px-4 py-2.5 font-bold hover:bg-surface">
+          <LogIn size={18} /> Join a game
+        </button>
+      </div>
+      <h1 className="mt-8 text-[32px] font-extrabold leading-tight tracking-tight">Who's playing tonight?</h1>
+      <p className="mt-2 text-subtle">We pick the games and keep the content right for your group.</p>
+      <div className="mt-6 grid gap-3">
+        {GROUPS.map((g) => {
+          const policy = GROUP_POLICY[g];
+          const Icon = GROUP_ICON[g];
+          const color = GROUP_COLOR[g];
+          return (
+            <Tile
+              key={g}
+              selected={session?.group === g}
+              onClick={() => {
+                chooseGroup(g);
+                navigate(allowedTiers(g, false).length > 1 ? '/tier' : '/games');
+              }}
+            >
+              <div className="flex items-center gap-4">
+                <IconBadge color={color} size={56}><Icon size={30} /></IconBadge>
+                <div className="flex-1">
+                  <div className="text-xl font-bold">{policy.label}</div>
+                  <div className="text-subtle">{policy.blurb}</div>
+                  <div className="mt-1.5 text-[13px] font-semibold" style={{ color }}>
+                    {policy.maxTier === 'clean' ? 'Clean content only' : 'You choose the content level'}
+                  </div>
+                </div>
+                <ChevronRight className="text-faint" />
+              </div>
+            </Tile>
+          );
+        })}
+      </div>
+    </Page>
+  );
+}
