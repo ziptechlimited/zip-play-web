@@ -13,6 +13,7 @@ interface Seat { code: string; token: string; playerId: string }
 type Res = { ok: true; [k: string]: unknown } | { ok: false; error: RoomError };
 
 export const ERROR_TEXT: Record<string, string> = {
+  auth_required: 'Sign in to open a public room.',
   update_required: 'This version of ZipPlay is out of date. Refresh the page to update.',
   not_found: "That room doesn't exist (or has closed). Check the code.",
   room_full: 'That room is full.',
@@ -33,7 +34,7 @@ interface RoomCtx {
   status: Status;
   view: RoomView | null;
   closed: string | null;
-  create: (p: { name: string; group: GroupType; tier: Tier; gameId?: string | null }) => Promise<Res>;
+  create: (p: { name: string; group: GroupType; tier: Tier; gameId?: string | null; public?: boolean; auth?: string | null }) => Promise<Res>;
   join: (code: string, name: string) => Promise<Res>;
   resume: (code: string) => Promise<Res | null>;
   leave: () => Promise<void>;

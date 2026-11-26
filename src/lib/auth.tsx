@@ -1,0 +1,91 @@
+// Host accounts: needed to open a public room. Admins also see /admin.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { SERVER_URL } from './room';
+import { load, save } from './storage';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: 'host' | 'admin';
+}
+
+export const AUTH_ERROR_TEXT: Record<string, string> = {
+  bad_email: "That doesn't look like an email address.",
+  bad_password: 'Use at least 8 characters for your password.',
+  bad_name: 'Pick a name with 1–20 letters or numbers.',
+  email_taken: 'There is already an account with that email. Sign in instead.',
+  bad_credentials: "That email and password don't match.",
+  rate_limited: 'Too many attempts. Wait a minute and try again.',
+  offline: "Can't reach the ZipPlay server. Try again shortly.",
+};
+
+interface AuthCtx {
+  user: User | null;
+  token: string | null;
+  ready: boolean;
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signUp: (email: string, password: string, name: string) => Promise<string | null>;
+  signOut: () => void;
+}
+
+const Ctx = createContext<AuthCtx | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [token, setToken] = useState<string | null>(() => load<string | null>('auth.token', null));
+  const [user, setUser] = useState<User | null>(() => load<User | null>('auth.user', null));
+  const [ready, setReady] = useState(!token);
+
+  const set = useCallback((t: string | null, u: User | null) => {
+    setToken(t);
+    setUser(u);
+    save('auth.token', t);
+    save('auth.user', u);
+  }, []);
+
+  // Check a saved token is still valid (and pick up role changes).
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${SERVER_URL}/auth/me`, { headers: { authorization: `Bearer ${token}` } })
+      .then(async (r) => {
+        if (r.status === 401) set(null, null);
+        else if (r.ok) setUser((await r.json()).user);
+      })
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, [token, set]);
+
+  const value = useMemo<AuthCtx>(() => {
+    const call = async (path: string, body: object) => {
+      try {
+        const r = await fetch(`${SERVER_URL}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const j = await r.json();
+        if (!j.ok) return (j.error as string) ?? 'bad_credentials';
+        set(j.token, j.user);
+        return null;
+      } catch {
+        return 'offline';
+      }
+    };
+    return {
+      user,
+      token,
+      ready,
+      signIn: (email, password) => call('/auth/login', { email, password }),
+      signUp: (email, password, name) => call('/auth/register', { email, password, name }),
+      signOut: () => set(null, null),
+    };
+  }, [user, token, ready, set]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useAuth outside AuthProvider');
+  return ctx;
+}

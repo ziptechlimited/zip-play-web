@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { Globe } from 'lucide-react';
 import { ArrowLeft } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { gameName } from '@shared/engine';
 import { findGame } from '../lib/content';
 import { ERROR_TEXT, rememberName, savedName, useRoom } from '../lib/room';
 import { useSession } from '../lib/session';
+import { useAuth } from '../lib/auth';
 import { Button, Page } from '../components/ui';
 
 /** Create a room for an everyone-joins game. */
@@ -16,13 +18,16 @@ export default function HostRoom() {
   const [name, setName] = useState(savedName());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [isPublic, setPublic] = useState(false);
+  const { user, token } = useAuth();
   const game = findGame(gameId);
   if (!session) return <Navigate to="/" replace />;
   if (!game) return <Navigate to="/games" replace />;
 
   const submit = async () => {
     setBusy(true);
-    const res = await create({ name: name.trim(), group: session.group, tier: session.tier, gameId });
+    if (isPublic && !user) return navigate(`/signin?next=/host/${gameId}`);
+    const res = await create({ name: name.trim(), group: session.group, tier: session.tier, gameId, public: isPublic, auth: isPublic ? token : null });
     setBusy(false);
     if (!res.ok) return setError(ERROR_TEXT[res.error] ?? ERROR_TEXT.bad_request);
     rememberName(name.trim());
@@ -40,8 +45,18 @@ export default function HostRoom() {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Host name"
             className="rounded-2xl bg-elevated px-4 py-3.5 text-lg text-ink placeholder:text-faint focus:outline-2 focus:outline-accent" />
         </label>
+        <label className="flex items-start gap-3 rounded-2xl bg-surface p-4">
+          <input type="checkbox" className="mt-1 size-5 accent-[var(--accent)]" checked={isPublic} onChange={(e) => setPublic(e.target.checked)} />
+          <span>
+            <span className="flex items-center gap-2 font-bold"><Globe size={18} /> Public room</span>
+            <span className="text-sm text-subtle">
+              Listed so anyone can find and join. Clean content only, and players can report each other.
+              {isPublic && !user && ' You\'ll be asked to sign in first.'}
+            </span>
+          </span>
+        </label>
         {error && <p className="text-warn">{error}</p>}
-        <Button type="submit" disabled={!name.trim() || busy}>{busy ? 'Creating…' : 'Create room'}</Button>
+        <Button type="submit" disabled={!name.trim() || busy}>{busy ? 'Creating…' : isPublic && !user ? 'Sign in to continue' : 'Create room'}</Button>
       </form>
     </Page>
   );

@@ -1,4 +1,4 @@
-import { ChevronRight, LogIn, PartyPopper } from 'lucide-react';
+import { ChevronRight, Globe, LogIn, PartyPopper } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { GROUPS, GROUP_POLICY, allowedTiers } from '@shared/engine';
 import { APP_NAME, GROUP_COLOR } from '../lib/content';
@@ -20,7 +20,10 @@ export default function Home() {
           <LogIn size={18} /> Join a game
         </button>
       </div>
-      <h1 className="mt-8 text-[32px] font-extrabold leading-tight tracking-tight">Who's playing tonight?</h1>
+      <button type="button" onClick={() => navigate('/public')} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-subtle hover:text-ink">
+        <Globe size={16} /> Browse public rooms
+      </button>
+      <h1 className="mt-6 text-[32px] font-extrabold leading-tight tracking-tight">Who's playing tonight?</h1>
       <p className="mt-2 text-subtle">We pick the games and keep the content right for your group.</p>
       <div className="mt-6 grid gap-3">
         {GROUPS.map((g) => {

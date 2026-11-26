@@ -7,6 +7,8 @@ import {
 import { GROUP_COLOR } from '../lib/content';
 import { beep, keepAwake, vibrate } from '../lib/device';
 import { Button, Confirm, Pill } from '../components/ui';
+import { RateGame } from '../components/RateGame';
+import { recordPlay } from '../lib/stats';
 
 interface Props {
   game: GameInfo;
@@ -32,6 +34,8 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
   const [flash, setFlash] = useState<MarkResult | null>(null);
   const [leaving, setLeaving] = useState(false);
   const lastSecond = useRef(-1);
+  // Counted as a play once the first round actually starts.
+  const [playId, setPlayId] = useState<string | null>(null);
   const color = GROUP_COLOR[group];
   const unit = game.config?.playersNotTeams ? 'player' : 'team';
   const hasFoul = config.scoring.foul !== 0;
@@ -74,6 +78,7 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
       setCountdown(null);
     }
     lastSecond.current = -1;
+    if (!playId) setPlayId(recordPlay({ gameId: game.id, group, players: teams.length }));
     dispatch({ type: 'startRound', now: Date.now() });
     setNow(Date.now());
   };
@@ -188,9 +193,10 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
             </div>
           ))}
         </div>
+        <RateGame playId={playId} gameId={game.id} group={group} />
         <div className="mt-7 flex gap-3">
           <Button variant="outline" onClick={onExit}>Done</Button>
-          <Button onClick={() => dispatch({ type: 'newGame', state: init() })}>Play again</Button>
+          <Button onClick={() => { setPlayId(null); dispatch({ type: 'newGame', state: init() }); }}>Play again</Button>
         </div>
       </Center>
     );

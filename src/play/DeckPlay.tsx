@@ -4,6 +4,8 @@ import { deckReducer, initDeck, mirrorDeck, newSeed, type Card, type DeckState, 
 import { GROUP_COLOR } from '../lib/content';
 import { beep, keepAwake, vibrate } from '../lib/device';
 import { Button, Pill } from '../components/ui';
+import { RateGame } from '../components/RateGame';
+import { recordPlay } from '../lib/stats';
 
 interface Props {
   game: GameInfo;
@@ -24,6 +26,12 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
     return turnBased ? st : deckReducer(st, { type: 'draw' });
   });
   const [seatEndsAt, setSeatEndsAt] = useState<number | null>(null);
+  // Counted as a play on the group's first tap (not on render, which React may repeat).
+  const [playId, setPlayId] = useState<string | null>(null);
+  const act = (a: Parameters<typeof dispatch>[0]) => {
+    if (!playId) setPlayId(recordPlay({ gameId: game.id, group, players: Math.max(players.length, 2) }));
+    dispatch(a);
+  };
   const [seatOver, setSeatOver] = useState(false);
   const [now, setNow] = useState(Date.now());
   const card = s.currentCardId ? cards[s.currentCardId] : null;
@@ -84,7 +92,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
         (s.revealed ? (
           <div className="text-xl font-bold leading-snug" style={{ color }}>{card.answer}</div>
         ) : (
-          <Button variant="outline" className="flex items-center gap-2" onClick={() => dispatch({ type: 'reveal' })}>
+          <Button variant="outline" className="flex items-center gap-2" onClick={() => act({ type: 'reveal' })}>
             <Eye size={18} /> Reveal
           </Button>
         ))}
@@ -105,7 +113,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
         <div className="flex flex-1 items-center justify-center">{whose('your turn: choose one')}</div>
         <div className="flex gap-3">
           {(['truth', 'dare'] as const).map((k) => (
-            <Button key={k} variant={k === 'truth' ? 'primary' : 'brand'} className="h-32 flex-1 !text-[26px] font-black" onClick={() => dispatch({ type: 'draw', kind: k })}>
+            <Button key={k} variant={k === 'truth' ? 'primary' : 'brand'} className="h-32 flex-1 !text-[26px] font-black" onClick={() => act({ type: 'draw', kind: k })}>
               {kindLabel(k)}
             </Button>
           ))}
@@ -116,8 +124,8 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
         {whose('')}
         {cardFace(kindLabel(s.currentKind!))}
         <div className="flex gap-3">
-          <Button variant="outline" className="flex-1" onClick={() => dispatch({ type: 'draw', kind: s.currentKind })}>Skip</Button>
-          <Button className="flex-[2]" onClick={() => dispatch({ type: 'nextTurn' })}>Done: next player</Button>
+          <Button variant="outline" className="flex-1" onClick={() => act({ type: 'draw', kind: s.currentKind })}>Skip</Button>
+          <Button className="flex-[2]" onClick={() => act({ type: 'nextTurn' })}>Done: next player</Button>
         </div>
       </>
     );
@@ -130,7 +138,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
             {whose('is in the hot seat')}
             <p className="text-subtle">{seatSeconds} seconds of rapid-fire questions. No dodging!</p>
           </div>
-          <Button onClick={() => { dispatch({ type: 'draw' }); setSeatEndsAt(Date.now() + seatSeconds * 1000); setNow(Date.now()); }}>
+          <Button onClick={() => { act({ type: 'draw' }); setSeatEndsAt(Date.now() + seatSeconds * 1000); setNow(Date.now()); }}>
             Start the clock
           </Button>
         </>
@@ -142,7 +150,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
             <h1 className="text-[32px] font-extrabold">Time's up!</h1>
             <p className="mt-2 text-subtle">{player} survived the hot seat.</p>
           </div>
-          <Button onClick={() => { dispatch({ type: 'nextTurn' }); setSeatOver(false); }}>Next player</Button>
+          <Button onClick={() => { act({ type: 'nextTurn' }); setSeatOver(false); }}>Next player</Button>
         </>
       );
     } else {
@@ -152,7 +160,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
           <div className="text-center text-5xl font-black" style={{ color: left <= 5 ? '#ff5c6c' : color }}>{left}</div>
           <div className="text-center text-subtle">Asking {player}</div>
           {cardFace()}
-          <Button onClick={() => dispatch({ type: 'draw' })}>Next question</Button>
+          <Button onClick={() => act({ type: 'draw' })}>Next question</Button>
         </>
       );
     }
@@ -160,7 +168,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
     body = (
       <>
         {cardFace()}
-        <Button onClick={() => dispatch({ type: 'draw' })}>Next card</Button>
+        <Button onClick={() => act({ type: 'draw' })}>Next card</Button>
       </>
     );
   }
@@ -173,6 +181,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
         <span className="text-faint">#{s.drawn}</span>
       </div>
       {body}
+      {s.drawn >= 8 && <RateGame playId={playId} gameId={game.id} group={group} title="Enjoying it?" />}
     </div>
   );
 }

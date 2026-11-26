@@ -8,6 +8,14 @@ import { Button, IconBadge, Pill, SectionLabel, Stepper, Tile } from '../compone
 import { Qr } from '../components/Qr';
 import { accentOf } from './common';
 
+/** Games where the host picks how long to play. */
+const ROUNDS_LABEL: Record<string, string> = {
+  'most-likely-to': 'Prompts',
+  trivia: 'Questions',
+  'hot-takes': 'Hot takes',
+  'guess-the-colleague': 'Questions',
+};
+
 export default function Lobby({ view }: { view: RoomView }) {
   const { send } = useRoom();
   const [error, setError] = useState('');
@@ -109,8 +117,10 @@ export default function Lobby({ view }: { view: RoomView }) {
               <span><b>Type clues in the app</b><br /><span className="text-sm text-subtle">Turn on when people are playing from different places.</span></span>
             </label>
           )}
-          {selected?.id === 'most-likely-to' && (
-            <div className="mt-4 rounded-2xl bg-surface px-4 py-2"><Stepper label="Prompts" value={rounds} min={3} max={30} onChange={setRounds} /></div>
+          {selected && ROUNDS_LABEL[selected.id] && (
+            <div className="mt-4 rounded-2xl bg-surface px-4 py-2">
+              <Stepper label={ROUNDS_LABEL[selected.id]} value={rounds} min={3} max={30} onChange={setRounds} />
+            </div>
           )}
           {error && <p className="mt-3 text-warn">{error}</p>}
           <Button className="mt-5 w-full" disabled={!selected || view.players.length < min}
