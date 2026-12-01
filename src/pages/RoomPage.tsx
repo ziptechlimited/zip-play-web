@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useRoomSounds } from '../room/useRoomSounds';
+import { SoundToggle } from '../components/SoundToggle';
 import { Flag, Globe, LogOut, WifiOff } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { REPORT_REASONS, gameName, type ReportReason, type RoomView } from '@shared/engine';
@@ -33,6 +35,7 @@ export default function RoomPage() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const { view, status, closed, resume, leave, send } = useRoom();
+  useRoomSounds(view);
   const [tried, setTried] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -78,6 +81,7 @@ export default function RoomPage() {
         {here.players.length > 1 && (
           <button type="button" aria-label="Report a player" onClick={() => setReporting(true)} className="rounded-full p-2 text-subtle hover:bg-surface"><Flag size={18} /></button>
         )}
+        <SoundToggle />
         <button type="button" aria-label="Leave room" onClick={() => setLeaving(true)} className="rounded-full p-2 text-subtle hover:bg-surface"><LogOut size={20} /></button>
       </div>
       {status !== 'online' && (

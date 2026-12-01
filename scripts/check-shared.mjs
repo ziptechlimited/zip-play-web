@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const stampPath = join(root, 'src/shared/SYNCED.json');
-const COPIES = ['src/shared/engine', 'src/shared/content/bundle.json'];
+const COPIES = ['src/shared/engine', 'src/shared/content/bundle.json', 'public/sounds'];
 
 const files = (p) => (!existsSync(p) ? [] : statSync(p).isFile() ? [p] : readdirSync(p).flatMap((f) => files(join(p, f))));
 const entries = COPIES.flatMap((c) => files(join(root, c))).map((f) => [relative(root, f).split(sep).join('/'), readFileSync(f)]);

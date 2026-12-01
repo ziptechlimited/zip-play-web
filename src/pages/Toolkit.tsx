@@ -3,7 +3,9 @@ import { ArrowLeft, Bell, Dices, Minus, Plus, RotateCcw, Shuffle, Timer, Trophy,
 import { useNavigate } from 'react-router-dom';
 import { initScoreboard, newSeed, scoreboardReducer, spin, splitTeams, type GroupType } from '@shared/engine';
 import { GROUP_COLOR } from '../lib/content';
-import { beep, keepAwake, vibrate } from '../lib/device';
+import { keepAwake, vibrate } from '../lib/device';
+import { play } from '../lib/sound';
+import { SoundToggle } from '../components/SoundToggle';
 import { useSession } from '../lib/session';
 import { load, save } from '../lib/storage';
 import { Button, Confirm, NameListEditor, Tile } from '../components/ui';
@@ -32,7 +34,8 @@ export default function Toolkit({ group }: { group: GroupType }) {
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pt-3">
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Back" onClick={() => navigate('/games')} className="-ml-2 rounded-full p-2 hover:bg-surface"><ArrowLeft /></button>
-        <h1 className="text-lg font-bold">Host Toolkit</h1>
+        <h1 className="flex-1 text-lg font-bold">Host Toolkit</h1>
+        <SoundToggle className="-mr-2" />
       </div>
       <div className="-mx-4 mt-2 flex gap-1 overflow-x-auto border-b border-line px-4" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
@@ -73,7 +76,7 @@ function TeamsTab({ color }: { color: string }) {
         <button type="button" className="size-10 rounded-full border-2 border-line text-xl disabled:opacity-30" disabled={count >= 8} onClick={() => setCount(count + 1)}>+</button>
       </div>
       <Button className="mt-3 flex w-full items-center justify-center gap-2" disabled={players.length < count}
-        onClick={() => { vibrate(40); setTeams(splitTeams(players, count, newSeed()).teams); }}>
+        onClick={() => { vibrate(40); void play('tada'); setTeams(splitTeams(players, count, newSeed()).teams); }}>
         <Shuffle size={18} />{teams ? 'Shuffle again' : 'Split into teams'}
       </Button>
       <div className="mt-3 grid gap-3">
@@ -101,7 +104,7 @@ function ScoresTab({ color }: { color: string }) {
             <span className="flex-1 text-lg font-bold">{t.name}</span>
             <button type="button" aria-label={`Minus one for ${t.name}`} className="rounded-full p-2 hover:bg-elevated" onClick={() => dispatch({ type: 'add', team: i, delta: -1 })}><Minus /></button>
             <span className="w-14 text-center text-3xl font-black" style={{ color }}>{t.score}</span>
-            <button type="button" aria-label={`Plus one for ${t.name}`} className="rounded-full bg-accent p-2 text-on-accent" onClick={() => { vibrate(20); dispatch({ type: 'add', team: i, delta: 1 }); }}><Plus /></button>
+            <button type="button" aria-label={`Plus one for ${t.name}`} className="rounded-full bg-accent p-2 text-on-accent" onClick={() => { vibrate(20); void play('pop'); dispatch({ type: 'add', team: i, delta: 1 }); }}><Plus /></button>
           </div>
         ))}
       </div>
@@ -126,12 +129,16 @@ function TimerTab({ color }: { color: string }) {
 
   useEffect(() => {
     if (endsAt === null) return;
+    let lastSecond = -1;
     const id = setInterval(() => {
       const left = endsAt - Date.now();
+      const sec = Math.ceil(left / 1000);
+      if (sec !== lastSecond && sec <= 5 && sec > 0) void play('tick');
+      lastSecond = sec;
       if (left <= 0) {
         setEndsAt(null);
         setLeftMs(0);
-        beep(220, 800);
+        void play('timeUp');
         vibrate([300, 100, 300]);
       } else setLeftMs(left);
     }, 100);
@@ -164,6 +171,7 @@ function TimerTab({ color }: { color: string }) {
           const ms = leftMs <= 0 ? total * 1000 : leftMs;
           setLeftMs(ms);
           setEndsAt(Date.now() + ms);
+          void play('start');
         }}>{running ? 'Pause' : 'Start'}</Button>
       </div>
     </div>
@@ -174,7 +182,7 @@ function BuzzerTab({ color }: { color: string }) {
   const [on, setOn] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buzz = () => {
-    beep(180, 450, 0.35);
+    void play('buzzer');
     vibrate(300);
     setOn(true);
     if (timer.current) clearTimeout(timer.current);
@@ -208,10 +216,11 @@ function SpinTab({ color }: { color: string }) {
     for (let i = 0; i < steps; i++) {
       current = (current + 1) % players.length;
       setHighlight(current);
-      beep(700 + (i % 2) * 100, 30, 0.06);
+      void play('spin');
       await new Promise((r) => setTimeout(r, 40 + (i * i * 220) / (steps * steps)));
     }
     vibrate(200);
+    void play('tada');
     setSpinning(false);
   };
 

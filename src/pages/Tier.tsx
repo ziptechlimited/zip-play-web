@@ -50,7 +50,7 @@ export default function Tier() {
       {gate && (
         <Confirm
           title="Everyone here is 18+?"
-          body="After Dark has adult themes: dating, relationships and bold dares. Only continue if every player is an adult."
+          body="After Dark has sexual themes, flirty questions and bold dares that can involve other players. Only continue if every player is an adult and up for it."
           ok="We're all 18+"
           onCancel={() => setGate(null)}
           onOk={() => {

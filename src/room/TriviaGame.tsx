@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { play } from '../lib/sound';
 import { Check, X } from 'lucide-react';
 import type { RoomView, TriviaView } from '@shared/engine';
 import { useRoom } from '../lib/room';
@@ -23,6 +24,13 @@ export default function TriviaGame({ view }: { view: RoomView }) {
     const id = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(id);
   }, [g.phase]);
+
+  // Tick through the last five seconds.
+  const lastTick = useRef(-1);
+  useEffect(() => {
+    if (g.phase === 'question' && left > 0 && left <= 5 && left !== lastTick.current) void play('tick');
+    lastTick.current = left;
+  }, [g.phase, left]);
 
   // When time runs out, ask the server to reveal (it checks its own clock).
   // The host does it straight away; others step in if the host's phone is asleep.

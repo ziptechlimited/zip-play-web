@@ -16,6 +16,7 @@ export const AUTH_ERROR_TEXT: Record<string, string> = {
   bad_name: 'Pick a name with 1–20 letters or numbers.',
   email_taken: 'There is already an account with that email. Sign in instead.',
   bad_credentials: "That email and password don't match.",
+  unauthorized: 'Your sign-in has expired. Sign in again.',
   rate_limited: 'Too many attempts. Wait a minute and try again.',
   offline: "Can't reach the ZipPlay server. Try again shortly.",
 };
@@ -27,6 +28,8 @@ interface AuthCtx {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, name: string) => Promise<string | null>;
   signOut: () => void;
+  /** Deletes the account for good. Returns an error code, or null on success. */
+  deleteAccount: (password: string) => Promise<string | null>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -78,6 +81,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn: (email, password) => call('/auth/login', { email, password }),
       signUp: (email, password, name) => call('/auth/register', { email, password, name }),
       signOut: () => set(null, null),
+      deleteAccount: async (password) => {
+        try {
+          const r = await fetch(`${SERVER_URL}/auth/delete`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+            body: JSON.stringify({ password }),
+          });
+          const j = await r.json();
+          if (!j.ok) return (j.error as string) ?? 'bad_credentials';
+          set(null, null);
+          return null;
+        } catch {
+          return 'offline';
+        }
+      },
     };
   }, [user, token, ready, set]);
 

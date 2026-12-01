@@ -9,6 +9,9 @@ import RoomPage from './pages/RoomPage';
 import SignIn from './pages/SignIn';
 import PublicRooms from './pages/PublicRooms';
 import Admin from './pages/Admin';
+import DeleteAccount from './pages/DeleteAccount';
+import Settings from './pages/Settings';
+import { Privacy, Terms } from './pages/Legal';
 import { useSession } from './lib/session';
 
 export default function App() {
@@ -26,6 +29,10 @@ export default function App() {
       <Route path="/signin" element={<SignIn />} />
       <Route path="/public" element={<PublicRooms />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/account/delete" element={<DeleteAccount />} />
+      <Route path="/settings" element={<Settings />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
       <Route path="*" element={<Navigate to={session ? '/games' : '/'} replace />} />
     </Routes>
   );

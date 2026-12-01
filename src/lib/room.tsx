@@ -1,6 +1,7 @@
 // One socket connection to the room server, shared by the whole app.
 // Remembers the current seat so a dropped connection resumes automatically.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { play } from './sound';
 import { io, type Socket } from 'socket.io-client';
 import { PROTOCOL_VERSION, type GroupType, type MirrorView, type RoomError, type RoomView, type Tier } from '@shared/engine';
 import { load, save } from './storage';
@@ -132,7 +133,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         await emit('room:leave');
       },
       send: emit,
-      act: (action) => emit('game:action', { action }),
+      act: (action) => {
+        // A soft pop confirms your vote/answer (the automatic timeUp call is silent).
+        if (action.type !== 'timeUp') void play('pop');
+        return emit('game:action', { action });
+      },
       mirror: (v) => {
         const json = JSON.stringify(v);
         if (json === lastMirror) return;

@@ -1,8 +1,10 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { Armchair, Eye, X } from 'lucide-react';
 import { deckReducer, initDeck, mirrorDeck, newSeed, type Card, type DeckState, type GameInfo, type GroupType, type MirrorView } from '@shared/engine';
 import { GROUP_COLOR } from '../lib/content';
-import { beep, keepAwake, vibrate } from '../lib/device';
+import { keepAwake, vibrate } from '../lib/device';
+import { play } from '../lib/sound';
+import { SoundToggle } from '../components/SoundToggle';
 import { Button, Pill } from '../components/ui';
 import { RateGame } from '../components/RateGame';
 import { recordPlay } from '../lib/stats';
@@ -30,8 +32,11 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
   const [playId, setPlayId] = useState<string | null>(null);
   const act = (a: Parameters<typeof dispatch>[0]) => {
     if (!playId) setPlayId(recordPlay({ gameId: game.id, group, players: Math.max(players.length, 2) }));
+    if (a.type === 'draw') void play('card');
+    if (a.type === 'reveal') void play('tada');
     dispatch(a);
   };
+  const lastSecond = useRef(-1);
   const [seatOver, setSeatOver] = useState(false);
   const [now, setNow] = useState(Date.now());
   const card = s.currentCardId ? cards[s.currentCardId] : null;
@@ -47,8 +52,11 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
     const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
+      const sec = Math.ceil((seatEndsAt - t) / 1000);
+      if (sec !== lastSecond.current && sec <= 5 && sec > 0) void play('tick');
+      lastSecond.current = sec;
       if (t >= seatEndsAt) {
-        beep(220, 600);
+        void play('timeUp');
         vibrate([200, 100, 200]);
         setSeatEndsAt(null);
         setSeatOver(true);
@@ -179,6 +187,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
         <button type="button" aria-label="Close" onClick={onExit} className="-ml-2 rounded-full p-2 text-subtle hover:bg-surface"><X /></button>
         <span className="flex-1 text-lg font-bold">{game.groupNames?.[group] ?? game.name}</span>
         <span className="text-faint">#{s.drawn}</span>
+        <SoundToggle className="-mr-2" />
       </div>
       {body}
       {s.drawn >= 8 && <RateGame playId={playId} gameId={game.id} group={group} title="Enjoying it?" />}

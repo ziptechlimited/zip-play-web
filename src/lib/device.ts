@@ -1,4 +1,5 @@
-// Small browser helpers: keep the screen on, vibrate, and beep.
+// Small browser helpers: keep the screen on and vibrate. Sounds live in sound.ts.
+import { getSettings } from './settings';
 
 let lock: { release: () => Promise<void> } | null = null;
 
@@ -16,28 +17,10 @@ export async function keepAwake(on: boolean) {
 }
 
 export function vibrate(pattern: number | number[]) {
+  if (!getSettings().vibration) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
     /* ignore */
-  }
-}
-
-let audio: AudioContext | null = null;
-
-export function beep(freq = 880, ms = 180, volume = 0.25) {
-  try {
-    audio ??= new AudioContext();
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = 'square';
-    osc.frequency.value = freq;
-    gain.gain.value = volume;
-    osc.connect(gain).connect(audio.destination);
-    osc.start();
-    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + ms / 1000);
-    osc.stop(audio.currentTime + ms / 1000);
-  } catch {
-    /* no audio */
   }
 }

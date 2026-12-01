@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Globe, RefreshCw, Users } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { GROUPS, GROUP_POLICY, gameName, type GroupType, type PublicRoomInfo } from '@shared/engine';
 import { findGame, GROUP_COLOR } from '../lib/content';
 import { SERVER_URL } from '../lib/room';
@@ -40,7 +40,8 @@ export default function PublicRooms() {
     <Page>
       <button type="button" aria-label="Back" onClick={() => navigate('/')} className="-ml-2 mb-3 rounded-full p-2 hover:bg-surface"><ArrowLeft /></button>
       <h1 className="text-[32px] font-extrabold tracking-tight">Public rooms</h1>
-      <p className="mt-2 text-subtle">Open games anyone can join. Always Clean content; report anyone who spoils it.</p>
+      <p className="mt-2 text-subtle">Open games anyone can join. Always Clean content; report anyone who spoils it.
+        By joining you agree to the <Link to="/terms" className="font-semibold text-accent">community rules</Link>.</p>
       <div className="mt-5 flex flex-wrap gap-2">
         <button type="button" onClick={() => setGroup(null)} className={`rounded-xl border px-3 py-1.5 text-sm font-semibold ${group === null ? 'border-accent bg-accent/20' : 'border-line bg-elevated'}`}>All</button>
         {GROUPS.map((g) => (

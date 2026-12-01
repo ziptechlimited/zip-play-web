@@ -1,5 +1,5 @@
-import { ChevronRight, Globe, LogIn, PartyPopper } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ChevronRight, Globe, LogIn, PartyPopper, Settings as SettingsIcon } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { GROUPS, GROUP_POLICY, allowedTiers } from '@shared/engine';
 import { APP_NAME, GROUP_COLOR } from '../lib/content';
 import { useSession } from '../lib/session';
@@ -15,6 +15,9 @@ export default function Home() {
       <div className="flex items-center gap-3">
         <IconBadge color="#8b5cf6" size={40}><PartyPopper size={22} /></IconBadge>
         <span className="flex-1 text-xl font-bold">{APP_NAME}</span>
+        <button type="button" aria-label="Settings" onClick={() => navigate('/settings')} className="rounded-full p-2.5 text-subtle hover:bg-surface hover:text-ink">
+          <SettingsIcon size={22} />
+        </button>
         <button type="button" onClick={() => navigate('/join')}
           className="inline-flex items-center gap-2 rounded-2xl border-2 border-line px-4 py-2.5 font-bold hover:bg-surface">
           <LogIn size={18} /> Join a game
@@ -54,6 +57,11 @@ export default function Home() {
           );
         })}
       </div>
+      <footer className="mt-10 flex justify-center gap-5 text-sm text-faint">
+        <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+        <Link to="/terms" className="hover:text-ink">Terms</Link>
+        <a href="https://www.ziptechlimited.com" className="hover:text-ink">By ZipTech</a>
+      </footer>
     </Page>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AUTH_ERROR_TEXT, useAuth } from '../lib/auth';
 import { Button, Page } from '../components/ui';
 
@@ -39,6 +39,7 @@ export default function SignIn() {
             {user.role === 'admin' && <Button variant="outline" onClick={() => navigate('/admin')}>Stats dashboard</Button>}
             <Button variant="outline" onClick={signOut}>Sign out</Button>
           </div>
+          <Link to="/account/delete" className="mt-8 inline-block text-sm font-semibold text-bad">Delete account</Link>
         </>
       ) : (
         <>
@@ -52,6 +53,13 @@ export default function SignIn() {
             <input aria-label="Password" type="password" placeholder={mode === 'up' ? 'Password (8+ characters)' : 'Password'} value={password}
               onChange={(e) => setPassword(e.target.value)} className={input} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} />
             {error && <p className="text-warn">{error}</p>}
+            {mode === 'up' && (
+              <p className="text-sm text-subtle">
+                By creating an account you confirm you're 18 or older and agree to the{' '}
+                <Link to="/terms" className="font-semibold text-accent">terms and community rules</Link> and{' '}
+                <Link to="/privacy" className="font-semibold text-accent">privacy policy</Link>.
+              </p>
+            )}
             <Button type="submit" disabled={busy || !email || !password || (mode === 'up' && !name.trim())}>
               {busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}
             </Button>

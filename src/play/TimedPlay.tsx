@@ -5,7 +5,9 @@ import {
   type Card, type GameInfo, type GroupType, type MarkResult, type TimedTeamsAction, type TimedTeamsConfig, type TimedTeamsState,
 } from '@shared/engine';
 import { GROUP_COLOR } from '../lib/content';
-import { beep, keepAwake, vibrate } from '../lib/device';
+import { keepAwake, vibrate } from '../lib/device';
+import { play } from '../lib/sound';
+import { SoundToggle } from '../components/SoundToggle';
 import { Button, Confirm, Pill } from '../components/ui';
 import { RateGame } from '../components/RateGame';
 import { recordPlay } from '../lib/stats';
@@ -21,6 +23,7 @@ interface Props {
 }
 
 const FLASH: Record<MarkResult, string> = { correct: 'bg-good', pass: 'bg-warn', foul: 'bg-bad' };
+const MARK_SOUND = { correct: 'correct', pass: 'pass', foul: 'wrong' } as const;
 
 type Action = TimedTeamsAction | { type: 'newGame'; state: TimedTeamsState };
 const reducer = (s: TimedTeamsState, a: Action) => (a.type === 'newGame' ? a.state : timedTeamsReducer(s, a));
@@ -57,10 +60,10 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
       setNow(t);
       const left = s.roundEndsAt! - t;
       const sec = Math.ceil(left / 1000);
-      if (sec !== lastSecond.current && sec <= 5 && sec > 0) beep(660, 80, 0.12);
+      if (sec !== lastSecond.current && sec <= 5 && sec > 0) void play('tick');
       lastSecond.current = sec;
       if (left <= 0) {
-        beep(220, 600);
+        void play('timeUp');
         vibrate([200, 100, 200]);
         dispatch({ type: 'timeUp' });
       }
@@ -72,7 +75,7 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
     if (game.id === 'charades') {
       for (let i = 3; i > 0; i--) {
         setCountdown(i);
-        beep(520, 90, 0.15);
+        void play('tick');
         await new Promise((r) => setTimeout(r, 1000));
       }
       setCountdown(null);
@@ -81,12 +84,20 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
     if (!playId) setPlayId(recordPlay({ gameId: game.id, group, players: teams.length }));
     dispatch({ type: 'startRound', now: Date.now() });
     setNow(Date.now());
+    void play('start');
   };
+
+  // Fanfare when the last round ends.
+  const prevPhase = useRef(s.phase);
+  useEffect(() => {
+    if (s.phase === 'gameOver' && prevPhase.current !== 'gameOver') void play('win');
+    prevPhase.current = s.phase;
+  }, [s.phase]);
 
   const mark = (result: MarkResult) => {
     dispatch({ type: 'mark', result });
     vibrate(result === 'correct' ? 40 : [30, 40, 30]);
-    beep(result === 'correct' ? 990 : 330, 120, 0.15);
+    void play(MARK_SOUND[result]);
     setFlash(result);
     setTimeout(() => setFlash(null), 500);
   };
@@ -207,6 +218,7 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
       <button type="button" aria-label="Leave game" onClick={leave} className="absolute left-2 top-2 z-10 rounded-full p-2 text-subtle hover:bg-surface">
         <X />
       </button>
+      <SoundToggle className="absolute right-2 top-2 z-10" />
       {body}
       {leaving && (
         <Confirm title="Leave this game?" body="Scores for this game will be lost." ok="Leave" onCancel={() => setLeaving(false)} onOk={onExit} />
