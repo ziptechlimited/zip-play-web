@@ -3,7 +3,7 @@ import { Eye, EyeOff, VenetianMask } from 'lucide-react';
 import type { ImposterView, RoomView } from '@shared/engine';
 import { nameOf, useRoom } from '../lib/room';
 import { Button } from '../components/ui';
-import { Big, HostBar, PlayerChips, Scores, Waiting, accentOf } from './common';
+import { Big, HostBar, PlayerChips, PlayerVote, Scores, Waiting, accentOf } from './common';
 
 export default function ImposterGame({ view }: { view: RoomView }) {
   const g = view.game as ImposterView;
@@ -107,10 +107,7 @@ export default function ImposterGame({ view }: { view: RoomView }) {
         <Big>Who's the imposter?</Big>
         <div className="mt-5 grid grid-cols-2 gap-2.5">
           {g.players.filter((id) => id !== me).map((id) => (
-            <button key={id} type="button" onClick={() => act({ type: 'vote', target: id })}
-              className={`min-h-16 rounded-2xl border-2 px-3 text-lg font-bold ${g.me.vote === id ? 'border-accent bg-accent/20' : 'border-line bg-surface'}`}>
-              {nameOf(view, id)}
-            </button>
+            <PlayerVote key={id} view={view} id={id} selected={g.me.vote === id} onClick={() => act({ type: 'vote', target: id })} />
           ))}
         </div>
         {g.clues.some((c) => c.text) && (

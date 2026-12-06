@@ -60,6 +60,7 @@ export default function Home() {
       <footer className="mt-10 flex justify-center gap-5 text-sm text-faint">
         <Link to="/privacy" className="hover:text-ink">Privacy</Link>
         <Link to="/terms" className="hover:text-ink">Terms</Link>
+        <Link to="/feedback" className="hover:text-ink">Feedback</Link>
         <a href="https://www.ziptechlimited.com" className="hover:text-ink">By ZipTech</a>
       </footer>
     </Page>

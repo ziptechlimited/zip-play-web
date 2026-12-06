@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GROUPS, GROUP_POLICY, gameName, type GroupType, type PublicRoomInfo } from '@shared/engine';
 import { findGame, GROUP_COLOR } from '../lib/content';
 import { SERVER_URL } from '../lib/room';
+import { Avatar } from '../components/Avatar';
 import { Page, Pill, Tile } from '../components/ui';
 
 /** Open rooms anyone can join. Always Clean content. */
@@ -64,6 +65,7 @@ export default function PublicRooms() {
           return (
             <Tile key={r.code} onClick={() => navigate(`/join/${r.code}`)} className="!p-3.5">
               <div className="flex items-center gap-3">
+                <Avatar avatar={r.hostAvatar} seed={r.code} size={40} />
                 <div className="flex-1">
                   <div className="font-bold">{r.hostName}'s room <span className="ml-1 text-sm tracking-widest text-faint">{r.code}</span></div>
                   <div className="text-sm text-subtle">

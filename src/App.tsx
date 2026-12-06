@@ -11,6 +11,7 @@ import PublicRooms from './pages/PublicRooms';
 import Admin from './pages/Admin';
 import DeleteAccount from './pages/DeleteAccount';
 import Settings from './pages/Settings';
+import Feedback from './pages/Feedback';
 import { Privacy, Terms } from './pages/Legal';
 import { useSession } from './lib/session';
 
@@ -31,6 +32,7 @@ export default function App() {
       <Route path="/admin" element={<Admin />} />
       <Route path="/account/delete" element={<DeleteAccount />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/feedback" element={<Feedback />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="*" element={<Navigate to={session ? '/games' : '/'} replace />} />

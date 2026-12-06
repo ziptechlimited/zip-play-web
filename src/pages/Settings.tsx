@@ -60,11 +60,21 @@ export default function Settings() {
         ))}
       </div>
 
+      <SectionLabel>Help us improve</SectionLabel>
+      <div className="grid gap-2">
+        {([['experience', 'Share your experience', 'How did your game night go?'], ['idea', 'Suggest a game', 'Games you would like to see next'], ['bug', 'Report a bug', 'Something broken? Tell us and we will fix it']] as const).map(([kind, label, hint]) => (
+          <Link key={kind} to={`/feedback?kind=${kind}`} className="rounded-2xl bg-surface px-4 py-3.5 hover:bg-elevated">
+            <div className="font-bold">{label}</div>
+            <div className="text-sm text-subtle">{hint}</div>
+          </Link>
+        ))}
+      </div>
+
       <SectionLabel>About</SectionLabel>
       <div className="flex gap-5 px-1 text-subtle">
         <Link to="/privacy" className="hover:text-ink">Privacy</Link>
         <Link to="/terms" className="hover:text-ink">Terms</Link>
-        <Link to="/signin" className="hover:text-ink">Host account</Link>
+        <Link to="/signin" className="hover:text-ink">Account &amp; profile</Link>
       </div>
     </Page>
   );

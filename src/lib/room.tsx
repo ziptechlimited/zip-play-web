@@ -35,8 +35,8 @@ interface RoomCtx {
   status: Status;
   view: RoomView | null;
   closed: string | null;
-  create: (p: { name: string; group: GroupType; tier: Tier; gameId?: string | null; public?: boolean; auth?: string | null }) => Promise<Res>;
-  join: (code: string, name: string) => Promise<Res>;
+  create: (p: { name: string; avatar: string; group: GroupType; tier: Tier; gameId?: string | null; public?: boolean; auth?: string | null }) => Promise<Res>;
+  join: (code: string, name: string, avatar: string) => Promise<Res>;
   resume: (code: string) => Promise<Res | null>;
   leave: () => Promise<void>;
   send: (event: string, payload?: object) => Promise<Res>;
@@ -118,7 +118,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       view,
       closed,
       create: async (p) => seated(await emit('room:create', { v: PROTOCOL_VERSION, ...p })),
-      join: async (code, name) => seated(await emit('room:join', { v: PROTOCOL_VERSION, code, name })),
+      join: async (code, name, avatar) => seated(await emit('room:join', { v: PROTOCOL_VERSION, code, name, avatar })),
       resume: async (code) => {
         const seat = load<Seat | null>('seat', null);
         if (!seat || seat.code !== code.toUpperCase()) return null;
@@ -161,5 +161,7 @@ export const rememberName = (name: string) => save('myName', name);
 
 export const nameOf = (view: RoomView, id: string | null | undefined) =>
   view.players.find((p) => p.id === id)?.name ?? 'Someone';
+
+export const avatarOf = (view: RoomView, id: string | null | undefined) => view.players.find((p) => p.id === id)?.avatar ?? null;
 
 export const joinLink = (code: string) => `${location.origin}/join/${code}`;

@@ -1,15 +1,24 @@
 import { useState } from 'react';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { GroupType } from '@shared/engine';
 import { hasRated, rate } from '../lib/stats';
 
 /** "Did you enjoy it?" 👍/👎, once per play. Feeds recommendations. */
 export function RateGame({ playId, gameId, group, title }: { playId: string | null; gameId: string; group: GroupType; title?: string }) {
   const [done, setDone] = useState(() => (playId ? hasRated(playId) : true));
+  const [voted, setVoted] = useState<1 | -1 | null>(null);
   if (!playId) return null;
-  if (done) return <p className="mt-4 text-center text-sm text-subtle">Thanks for rating!</p>;
+  if (done) {
+    return (
+      <p className="mt-4 text-center text-sm text-subtle">
+        Thanks for rating!{voted === -1 && <> <Link to="/feedback?kind=experience" className="font-semibold text-accent">Tell us what to fix</Link></>}
+      </p>
+    );
+  }
   const vote = (v: 1 | -1) => {
     rate({ playId, gameId, group, vote: v });
+    setVoted(v);
     setDone(true);
   };
   return (

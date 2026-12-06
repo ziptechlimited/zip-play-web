@@ -7,6 +7,7 @@ import { gameIcon } from '../components/icons';
 import { Button, IconBadge, Pill, SectionLabel, Stepper, Tile } from '../components/ui';
 import { Qr } from '../components/Qr';
 import { accentOf } from './common';
+import { Avatar } from '../components/Avatar';
 
 /** Games where the host picks how long to play. */
 const ROUNDS_LABEL: Record<string, string> = {
@@ -79,7 +80,10 @@ export default function Lobby({ view }: { view: RoomView }) {
       <div className="grid gap-2">
         {view.players.map((p) => (
           <div key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
-            <span className={`size-2.5 rounded-full ${p.connected ? 'bg-good' : 'bg-faint'}`} title={p.connected ? 'Connected' : 'Away'} />
+            <span className="relative">
+              <Avatar avatar={p.avatar} seed={p.id} size={36} className={p.connected ? '' : 'opacity-50'} />
+              <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-surface ${p.connected ? 'bg-good' : 'bg-faint'}`} title={p.connected ? 'Connected' : 'Away'} />
+            </span>
             <span className="flex-1 font-semibold">{p.name}{p.id === view.me.id ? ' (you)' : ''}</span>
             {p.isHost && <Crown size={18} style={{ color }} aria-label="Host" />}
             {view.me.isHost && !p.isHost && (

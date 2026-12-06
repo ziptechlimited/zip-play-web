@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Globe } from 'lucide-react';
 import { ArrowLeft } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { gameName } from '@shared/engine';
+import { defaultAvatar, gameName } from '@shared/engine';
 import { findGame } from '../lib/content';
 import { ERROR_TEXT, rememberName, savedName, useRoom } from '../lib/room';
 import { useSession } from '../lib/session';
 import { useAuth } from '../lib/auth';
+import { initialAvatar, presetOnly, rememberAvatar } from '../lib/avatar';
+import { AvatarPicker } from '../components/Avatar';
 import { Button, Page } from '../components/ui';
 
 /** Create a room for an everyone-joins game. */
@@ -15,11 +17,15 @@ export default function HostRoom() {
   const { session } = useSession();
   const { create } = useRoom();
   const navigate = useNavigate();
-  const [name, setName] = useState(savedName());
+
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [isPublic, setPublic] = useState(false);
   const { user, token } = useAuth();
+  const [name, setName] = useState(() => savedName() || user?.name || '');
+  const [avatar, setAvatar] = useState(() => initialAvatar(user?.avatar));
+  const fallback = useMemo(() => defaultAvatar(name || 'host'), [name]);
+  const sent = isPublic ? presetOnly(avatar, fallback) : avatar;
   const game = findGame(gameId);
   if (!session) return <Navigate to="/" replace />;
   if (!game) return <Navigate to="/games" replace />;
@@ -27,10 +33,11 @@ export default function HostRoom() {
   const submit = async () => {
     setBusy(true);
     if (isPublic && !user) return navigate(`/signin?next=/host/${gameId}`);
-    const res = await create({ name: name.trim(), group: session.group, tier: session.tier, gameId, public: isPublic, auth: isPublic ? token : null });
+    const res = await create({ name: name.trim(), avatar: sent, group: session.group, tier: session.tier, gameId, public: isPublic, auth: isPublic ? token : null });
     setBusy(false);
     if (!res.ok) return setError(ERROR_TEXT[res.error] ?? ERROR_TEXT.bad_request);
     rememberName(name.trim());
+    rememberAvatar(avatar);
     navigate(`/room/${res.code}`, { replace: true });
   };
 
@@ -45,6 +52,7 @@ export default function HostRoom() {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Host name"
             className="rounded-2xl bg-elevated px-4 py-3.5 text-lg text-ink placeholder:text-faint focus:outline-2 focus:outline-accent" />
         </label>
+        <AvatarPicker value={isPublic ? sent : avatar} onChange={setAvatar} presetsOnly={isPublic} />
         <label className="flex items-start gap-3 rounded-2xl bg-surface p-4">
           <input type="checkbox" className="mt-1 size-5 accent-[var(--accent)]" checked={isPublic} onChange={(e) => setPublic(e.target.checked)} />
           <span>

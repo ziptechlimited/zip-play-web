@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ROOM_CODE_LENGTH, normalizeCode } from '@shared/engine';
+import { ROOM_CODE_LENGTH, defaultAvatar, normalizeCode } from '@shared/engine';
 import { ERROR_TEXT, SERVER_URL, rememberName, savedName, useRoom } from '../lib/room';
+import { initialAvatar, presetOnly, rememberAvatar } from '../lib/avatar';
+import { useAuth } from '../lib/auth';
+import { AvatarPicker } from '../components/Avatar';
 import { Button, Page } from '../components/ui';
 
 /** Join a room with a code (typed, or from a QR link /join/ABCD). */
@@ -11,10 +14,16 @@ export default function Join() {
   const navigate = useNavigate();
   const { join } = useRoom();
   const [code, setCode] = useState(normalizeCode(params.code ?? ''));
-  const [name, setName] = useState(savedName());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [roomInfo, setRoomInfo] = useState<{ exists: boolean; players?: number } | null>(null);
+  const [roomInfo, setRoomInfo] = useState<{ exists: boolean; players?: number; isPublic?: boolean } | null>(null);
+  const { user } = useAuth();
+  const [name, setName] = useState(() => savedName() || user?.name || '');
+  const [avatar, setAvatar] = useState(() => initialAvatar(user?.avatar));
+  // Public rooms never show photos: use a preset in their place.
+  const fallback = useMemo(() => defaultAvatar(name || 'guest'), [name]);
+  const isPublic = !!roomInfo?.isPublic;
+  const sent = isPublic ? presetOnly(avatar, fallback) : avatar;
 
   useEffect(() => {
     setRoomInfo(null);
@@ -29,10 +38,11 @@ export default function Join() {
   const submit = async () => {
     setBusy(true);
     setError('');
-    const res = await join(code, name.trim());
+    const res = await join(code, name.trim(), sent);
     setBusy(false);
     if (!res.ok) return setError(ERROR_TEXT[res.error] ?? ERROR_TEXT.bad_request);
     rememberName(name.trim());
+    rememberAvatar(avatar);
     navigate(`/room/${res.code}`, { replace: true });
   };
 
@@ -43,7 +53,7 @@ export default function Join() {
       <h1 className="text-[32px] font-extrabold tracking-tight">Join a game</h1>
       <p className="mt-2 text-subtle">Enter the code on the host's screen.</p>
       <form className="mt-6 grid gap-4" onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void submit(); }}>
-        <label className="grid gap-1.5">
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-sm font-semibold text-subtle">Room code</span>
           <input
             value={code}
@@ -52,12 +62,12 @@ export default function Join() {
             autoCapitalize="characters"
             autoComplete="off"
             placeholder="ABCD"
-            className="rounded-2xl bg-elevated px-4 py-4 text-center text-4xl font-black tracking-[0.4em] text-ink placeholder:text-faint focus:outline-2 focus:outline-accent"
+            className="w-full min-w-0 rounded-2xl bg-elevated px-4 py-4 text-center text-4xl font-black tracking-[0.4em] text-ink placeholder:text-faint focus:outline-2 focus:outline-accent"
           />
           {roomInfo?.exists === false && <span className="text-sm text-warn">{ERROR_TEXT.not_found}</span>}
           {roomInfo?.exists && <span className="text-sm text-good">Room found · {roomInfo.players} in the room</span>}
         </label>
-        <label className="grid gap-1.5">
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-sm font-semibold text-subtle">Your name</span>
           <input
             value={name}
@@ -65,9 +75,10 @@ export default function Join() {
             maxLength={20}
             autoComplete="nickname"
             placeholder="What should we call you?"
-            className="rounded-2xl bg-elevated px-4 py-3.5 text-lg text-ink placeholder:text-faint focus:outline-2 focus:outline-accent"
+            className="w-full min-w-0 rounded-2xl bg-elevated px-4 py-3.5 text-lg text-ink placeholder:text-faint focus:outline-2 focus:outline-accent"
           />
         </label>
+        <AvatarPicker value={isPublic ? sent : avatar} onChange={setAvatar} presetsOnly={isPublic} />
         {error && <p className="text-warn">{error}</p>}
         <Button type="submit" disabled={!ready || busy}>{busy ? 'Joining…' : 'Join'}</Button>
       </form>

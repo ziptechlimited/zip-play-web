@@ -5,6 +5,7 @@ import { decksFor, gameAllowed, gameName, type Card, type TimedTeamsConfig } fro
 import { bundle, findGame, GROUP_COLOR } from '../lib/content';
 import { useSession } from '../lib/session';
 import { ERROR_TEXT, joinLink, savedName, useRoom } from '../lib/room';
+import { initialAvatar } from '../lib/avatar';
 import { Qr } from '../components/Qr';
 import { gameIcon } from '../components/icons';
 import { Button, IconBadge, NameListEditor, Page, SectionLabel, Stepper } from '../components/ui';
@@ -52,7 +53,7 @@ export default function GameSetup() {
   const toggleWatch = async () => {
     setWatchError('');
     if (watchRoom) return room.leave();
-    const res = await room.create({ name: savedName() || 'Host', group: session.group, tier: session.tier });
+    const res = await room.create({ name: savedName() || 'Host', avatar: initialAvatar(null), group: session.group, tier: session.tier });
     if (!res.ok) setWatchError(ERROR_TEXT[res.error] ?? ERROR_TEXT.bad_request);
   };
 

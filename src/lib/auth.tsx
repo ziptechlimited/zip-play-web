@@ -8,6 +8,9 @@ export interface User {
   email: string;
   name: string;
   role: 'host' | 'admin';
+  avatar: string | null;
+  hasPassword: boolean;
+  google: boolean;
 }
 
 export const AUTH_ERROR_TEXT: Record<string, string> = {
@@ -18,6 +21,10 @@ export const AUTH_ERROR_TEXT: Record<string, string> = {
   bad_credentials: "That email and password don't match.",
   unauthorized: 'Your sign-in has expired. Sign in again.',
   rate_limited: 'Too many attempts. Wait a minute and try again.',
+  use_google: 'This account uses Google. Tap "Continue with Google" instead.',
+  bad_google: "Google sign-in didn't work. Make sure your Google email is verified and try again.",
+  google_unavailable: "Google sign-in isn't available right now. Use email and password instead.",
+  bad_avatar: "That picture can't be used. Pick another one.",
   offline: "Can't reach the ZipPlay server. Try again shortly.",
 };
 
@@ -27,9 +34,13 @@ interface AuthCtx {
   ready: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, name: string) => Promise<string | null>;
+  /** Sign in or sign up with a Google ID token. */
+  googleSignIn: (idToken: string) => Promise<string | null>;
   signOut: () => void;
-  /** Deletes the account for good. Returns an error code, or null on success. */
-  deleteAccount: (password: string) => Promise<string | null>;
+  /** Change display name and/or profile picture. */
+  updateProfile: (p: { name?: string; avatar?: string | null }) => Promise<string | null>;
+  /** Deletes the account for good (password, or a fresh Google sign-in). Returns an error code, or null on success. */
+  deleteAccount: (proof: { password: string } | { googleIdToken: string }) => Promise<string | null>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -59,16 +70,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token, set]);
 
   const value = useMemo<AuthCtx>(() => {
-    const call = async (path: string, body: object) => {
+    /** POST/PATCH to the server; on success `done` gets the body. Returns an error code or null. */
+    const call = async (path: string, body: object, done: (j: any) => void = (j) => set(j.token, j.user), method = 'POST') => {
       try {
         const r = await fetch(`${SERVER_URL}${path}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          method,
+          headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify(body),
         });
         const j = await r.json();
         if (!j.ok) return (j.error as string) ?? 'bad_credentials';
-        set(j.token, j.user);
+        done(j);
         return null;
       } catch {
         return 'offline';
@@ -81,21 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn: (email, password) => call('/auth/login', { email, password }),
       signUp: (email, password, name) => call('/auth/register', { email, password, name }),
       signOut: () => set(null, null),
-      deleteAccount: async (password) => {
-        try {
-          const r = await fetch(`${SERVER_URL}/auth/delete`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-            body: JSON.stringify({ password }),
-          });
-          const j = await r.json();
-          if (!j.ok) return (j.error as string) ?? 'bad_credentials';
-          set(null, null);
-          return null;
-        } catch {
-          return 'offline';
-        }
-      },
+      googleSignIn: (idToken) => call('/auth/google', { idToken }),
+      updateProfile: (p) =>
+        call('/auth/me', p, (j) => {
+          setUser(j.user);
+          save('auth.user', j.user);
+        }, 'PATCH'),
+      deleteAccount: (proof) => call('/auth/delete', proof, () => set(null, null)),
     };
   }, [user, token, ready, set]);
 

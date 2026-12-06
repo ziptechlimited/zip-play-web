@@ -1,5 +1,5 @@
 import { useEffect, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
-import { ArrowLeft, Flag, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, Bug, Flag, Lightbulb, MessageCircleHeart, Star, ThumbsUp } from 'lucide-react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { GROUPS, GROUP_POLICY, type GroupType } from '@shared/engine';
 import { useAuth } from '../lib/auth';
@@ -33,6 +33,23 @@ interface Report {
   autoKicked: boolean;
   at: number;
 }
+interface FeedbackItem {
+  id: string;
+  kind: 'experience' | 'idea' | 'bug';
+  message: string;
+  rating: number | null;
+  contact: string | null;
+  platform: string;
+  appVersion: string | null;
+  device: string | null;
+  userEmail: string | null;
+  at: number;
+}
+const FEEDBACK_KIND = {
+  experience: { label: 'Experience', icon: MessageCircleHeart },
+  idea: { label: 'Game idea', icon: Lightbulb },
+  bug: { label: 'Bug', icon: Bug },
+} as const;
 interface Stats {
   days: number;
   totals: { plays: number; likes: number; dislikes: number; devices: number };
@@ -52,6 +69,8 @@ export default function Admin() {
   const [days, setDays] = useState(30);
   const [stats, setStats] = useState<Stats | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
+  const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
+  const [fbKind, setFbKind] = useState<'all' | FeedbackItem['kind']>('all');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -61,11 +80,13 @@ export default function Admin() {
     Promise.all([
       fetch(`${SERVER_URL}/admin/stats?days=${days}`, { headers }).then((r) => r.json()),
       fetch(`${SERVER_URL}/admin/reports`, { headers }).then((r) => r.json()),
+      fetch(`${SERVER_URL}/admin/feedback`, { headers }).then((r) => r.json()).catch(() => ({})),
     ])
-      .then(([s, r]) => {
+      .then(([s, r, f]) => {
         if (!s.ok) throw new Error(s.error);
         setStats(s);
         setReports(r.reports ?? []);
+        setFeedback(f.feedback ?? []);
       })
       .catch(() => setError("Couldn't load stats. Is the server reachable?"));
   }, [user, token, days]);
@@ -119,6 +140,42 @@ export default function Admin() {
 
           <Card title="Every game" note="Same numbers as the charts, as a table. Sorted by plays.">
             <GameTable rows={stats.games} />
+          </Card>
+
+          <Card title="Feedback" note="What players tell us from the Feedback page: their experience, games they want, and bugs.">
+            <div className="mb-2 flex flex-wrap gap-2">
+              {(['all', 'experience', 'idea', 'bug'] as const).map((k) => (
+                <button key={k} type="button" onClick={() => setFbKind(k)}
+                  className={`rounded-full px-3 py-1 text-sm font-semibold ${fbKind === k ? 'bg-accent text-on-accent' : 'bg-elevated text-subtle'}`}>
+                  {k === 'all' ? 'All' : FEEDBACK_KIND[k].label} · {k === 'all' ? feedback.length : feedback.filter((f) => f.kind === k).length}
+                </button>
+              ))}
+            </div>
+            {feedback.filter((f) => fbKind === 'all' || f.kind === fbKind).length === 0 ? (
+              <p className="py-4 text-subtle">Nothing yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {feedback.filter((f) => fbKind === 'all' || f.kind === fbKind).map((f) => {
+                  const K = FEEDBACK_KIND[f.kind];
+                  return (
+                    <li key={f.id} className="grid gap-1 py-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <K.icon size={16} className={f.kind === 'bug' ? 'text-bad' : 'text-accent'} aria-hidden />
+                        <span className="font-semibold">{K.label}</span>
+                        {f.rating && <span className="inline-flex items-center gap-0.5 text-[#f5b301]">{Array.from({ length: f.rating }, (_, i) => <Star key={i} size={13} className="fill-current" />)}</span>}
+                        <span className="text-subtle">· {f.platform}{f.appVersion ? ` ${f.appVersion}` : ''}</span>
+                        <span className="ml-auto text-faint">{new Date(f.at).toLocaleString()}</span>
+                      </div>
+                      <p className="whitespace-pre-wrap break-words text-ink">{f.message}</p>
+                      {(f.contact || f.userEmail) && (
+                        <a className="w-fit font-semibold text-accent" href={`mailto:${f.contact ?? f.userEmail}?subject=Your%20ZipPlay%20feedback`}>Reply to {f.contact ?? f.userEmail}</a>
+                      )}
+                      {f.device && <p className="break-all text-xs text-faint">{f.device}</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Card>
 
           <Card title="Reports" note="Players reporting others. In public rooms, enough reports remove a player automatically.">

@@ -2,7 +2,7 @@ import { Crown } from 'lucide-react';
 import type { MostLikelyView, RoomView } from '@shared/engine';
 import { nameOf, useRoom } from '../lib/room';
 import { Button } from '../components/ui';
-import { Big, HostBar, PlayerChips, Scores, accentOf } from './common';
+import { Big, HostBar, PlayerChips, PlayerVote, Scores, accentOf } from './common';
 
 export default function MostLikelyGame({ view }: { view: RoomView }) {
   const g = view.game as MostLikelyView;
@@ -28,10 +28,7 @@ export default function MostLikelyGame({ view }: { view: RoomView }) {
           {canVote ? (
             <div className="mt-6 grid grid-cols-2 gap-2.5">
               {g.players.map((id) => (
-                <button key={id} type="button" onClick={() => act({ type: 'vote', target: id })}
-                  className={`min-h-16 rounded-2xl border-2 px-3 text-lg font-bold ${g.myVote === id ? 'border-accent bg-accent/20' : 'border-line bg-surface'}`}>
-                  {nameOf(view, id)}{id === view.me.id ? ' (you)' : ''}
-                </button>
+                <PlayerVote key={id} view={view} id={id} you={id === view.me.id} selected={g.myVote === id} onClick={() => act({ type: 'vote', target: id })} />
               ))}
             </div>
           ) : (
