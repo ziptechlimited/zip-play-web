@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { SERVER_URL } from './room';
 import { load, save } from './storage';
+import { googleSignedIn, googleSignedOut } from '../components/GoogleButton';
 
 export interface User {
   id: string;
@@ -92,14 +93,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       signIn: (email, password) => call('/auth/login', { email, password }),
       signUp: (email, password, name) => call('/auth/register', { email, password, name }),
-      signOut: () => set(null, null),
-      googleSignIn: (idToken) => call('/auth/google', { idToken }),
+      signOut: () => {
+        googleSignedOut();
+        set(null, null);
+      },
+      googleSignIn: (idToken) =>
+        call('/auth/google', { idToken }, (j) => {
+          googleSignedIn();
+          set(j.token, j.user);
+        }),
       updateProfile: (p) =>
         call('/auth/me', p, (j) => {
           setUser(j.user);
           save('auth.user', j.user);
         }, 'PATCH'),
-      deleteAccount: (proof) => call('/auth/delete', proof, () => set(null, null)),
+      deleteAccount: (proof) =>
+        call('/auth/delete', proof, () => {
+          googleSignedOut();
+          set(null, null);
+        }),
     };
   }, [user, token, ready, set]);
 
