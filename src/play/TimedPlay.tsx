@@ -8,6 +8,7 @@ import { GROUP_COLOR } from '../lib/content';
 import { keepAwake, vibrate } from '../lib/device';
 import { play } from '../lib/sound';
 import { SoundToggle } from '../components/SoundToggle';
+import { RulesButton } from '../components/Rules';
 import { Button, Confirm, Pill } from '../components/ui';
 import { RateGame } from '../components/RateGame';
 import { recordPlay } from '../lib/stats';
@@ -218,7 +219,10 @@ export default function TimedPlay({ game, group, config, teams, cards, onExit, o
       <button type="button" aria-label="Leave game" onClick={leave} className="absolute left-2 top-2 z-10 rounded-full p-2 text-subtle hover:bg-surface">
         <X />
       </button>
-      <SoundToggle className="absolute right-2 top-2 z-10" />
+      <div className="absolute right-2 top-2 z-10 flex items-center">
+        <RulesButton gameId={game.id} group={group} />
+        <SoundToggle />
+      </div>
       {body}
       {leaving && (
         <Confirm title="Leave this game?" body="Scores for this game will be lost." ok="Leave" onCancel={() => setLeaving(false)} onOk={onExit} />

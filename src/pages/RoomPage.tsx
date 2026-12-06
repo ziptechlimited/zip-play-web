@@ -8,6 +8,7 @@ import { findGame } from '../lib/content';
 import { ERROR_TEXT, useRoom } from '../lib/room';
 import { Button, Confirm, Page, Pill } from '../components/ui';
 import { RateGame } from '../components/RateGame';
+import { RulesButton } from '../components/Rules';
 import Lobby from '../room/Lobby';
 import ImposterGame from '../room/ImposterGame';
 import MostLikelyGame from '../room/MostLikelyGame';
@@ -78,6 +79,7 @@ export default function RoomPage() {
         </span>
         {here.isPublic && <Pill color="#2edb8a"><Globe size={14} />Public</Pill>}
         {here.mode === 'game' && here.me.isHost && <Button variant="outline" className="!min-h-10 !px-3 text-sm" onClick={() => send('game:end')}>End game</Button>}
+        {here.mode !== 'lobby' && <RulesButton gameId={here.gameId} group={here.group} />}
         {here.players.length > 1 && (
           <button type="button" aria-label="Report a player" onClick={() => setReporting(true)} className="rounded-full p-2 text-subtle hover:bg-surface"><Flag size={18} /></button>
         )}
@@ -91,11 +93,16 @@ export default function RoomPage() {
         <RateGame playId={lastPlay.playId} gameId={lastPlay.gameId} group={here.group} title={`Enjoy ${findGame(lastPlay.gameId) ? gameName(findGame(lastPlay.gameId)!, here.group) : 'that game'}?`} />
       )}
       {here.mode === 'lobby' && <Lobby view={here} />}
-      {Game && <Game view={here} />}
+      {Game && (
+        // Re-keyed on every phase, so each new screen of a game slides in.
+        <div key={`${here.gameId}:${(here.game as { phase?: string; round?: number })?.phase}:${(here.game as { round?: number })?.round ?? ''}`} className="animate-phase-in">
+          <Game view={here} />
+        </div>
+      )}
       {Game && FINISHED.includes((here.game as { phase?: string })?.phase ?? '') && (
         <RateGame playId={here.playId} gameId={here.gameId!} group={here.group} />
       )}
-      {here.mode === 'mirror' && here.mirror && <MirrorWatch view={here} />}
+      {here.mode === 'mirror' && here.mirror && <div className="animate-phase-in"><MirrorWatch view={here} /></div>}
       {reporting && <ReportDialog view={here} onClose={() => setReporting(false)} />}
       {leaving && (
         <Confirm title="Leave the room?" body={here.me.isHost ? 'Someone else will become host.' : 'You can join again with the code.'} ok="Leave"

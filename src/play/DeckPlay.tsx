@@ -5,6 +5,7 @@ import { GROUP_COLOR } from '../lib/content';
 import { keepAwake, vibrate } from '../lib/device';
 import { play } from '../lib/sound';
 import { SoundToggle } from '../components/SoundToggle';
+import { RulesButton } from '../components/Rules';
 import { Button, Pill } from '../components/ui';
 import { RateGame } from '../components/RateGame';
 import { recordPlay } from '../lib/stats';
@@ -187,6 +188,7 @@ export default function DeckPlay({ game, group, players, cards, onExit, onMirror
         <button type="button" aria-label="Close" onClick={onExit} className="-ml-2 rounded-full p-2 text-subtle hover:bg-surface"><X /></button>
         <span className="flex-1 text-lg font-bold">{game.groupNames?.[group] ?? game.name}</span>
         <span className="text-faint">#{s.drawn}</span>
+        <RulesButton gameId={game.id} group={group} />
         <SoundToggle className="-mr-2" />
       </div>
       {body}
