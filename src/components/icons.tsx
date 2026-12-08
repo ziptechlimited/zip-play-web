@@ -1,5 +1,5 @@
 import {
-  Armchair, Ban, BookOpen, Briefcase, Brush, Church, CircleHelp, Dices, Drama, Flame, GraduationCap, Hand, IdCard,
+  Armchair, Ban, BookOpen, Club, Crown, Dice5, Grid3x3, Shapes, Briefcase, Brush, Church, CircleHelp, Dices, Drama, Flame, GraduationCap, Hand, IdCard,
   Laugh, Lightbulb, ListChecks, Moon, PartyPopper, ShieldCheck, Smile, Split, Timer, UserSearch, Vote, Wrench, Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -34,6 +34,11 @@ const GAME_ICON: Record<string, LucideIcon> = {
   'hot-takes': Zap,
   'funny-answers': Laugh,
   mafia: Moon,
+  ludo: Dice5,
+  chess: Crown,
+  shapes: Shapes,
+  joker: Club,
+  'line-of-five': Grid3x3,
 };
 
 export const gameIcon = (id: string): LucideIcon => GAME_ICON[id] ?? Dices;

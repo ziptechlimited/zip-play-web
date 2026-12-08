@@ -41,6 +41,8 @@ interface RoomCtx {
   leave: () => Promise<void>;
   send: (event: string, payload?: object) => Promise<Res>;
   act: (action: { type: string; [k: string]: unknown }) => Promise<Res>;
+  /** Host: add a computer player ('bot') or a player on this device ('local'). */
+  addSeat: (kind: 'bot' | 'local', name?: string, avatar?: string) => Promise<Res>;
   mirror: (view: MirrorView) => void;
 }
 
@@ -136,8 +138,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       act: (action) => {
         // A soft pop confirms your vote/answer (the automatic timeUp call is silent).
         if (action.type !== 'timeUp') void play('pop');
-        return emit('game:action', { action });
+        // Pass and play: act for the seat on screen.
+        return emit('game:action', view?.seats ? { action, as: view.me.id } : { action });
       },
+      addSeat: (kind, name, avatar) => emit('room:addSeat', { kind, name, avatar }),
       mirror: (v) => {
         const json = JSON.stringify(v);
         if (json === lastMirror) return;

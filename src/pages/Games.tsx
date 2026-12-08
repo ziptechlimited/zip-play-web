@@ -22,7 +22,8 @@ export default function Games() {
   const games = bundle.games.filter((g) => gameAllowed(g, session));
   const now = games.filter((g) => g.kind === 'host' && g.phase <= CURRENT_PHASE && g.id !== 'toolkit');
   const tools = games.filter((g) => g.id === 'toolkit');
-  const rooms = games.filter((g) => g.kind === 'room' && g.phase <= CURRENT_PHASE);
+  const rooms = games.filter((g) => g.kind === 'room' && g.phase <= CURRENT_PHASE && !g.config?.table);
+  const table = games.filter((g) => g.kind === 'room' && g.phase <= CURRENT_PHASE && g.config?.table);
   const soon = games.filter((g) => g.phase > CURRENT_PHASE);
   const tier = effectiveTier(session);
   const canChangeTier = allowedTiers(session.group, false).length > 1;
@@ -41,10 +42,16 @@ export default function Games() {
       <GameList games={now} group={session.group} onPick={(g) => navigate(`/game/${g.id}`)} />
       <SectionLabel>Everyone joins on their phone</SectionLabel>
       <GameList games={rooms} group={session.group} onPick={(g) => navigate(`/host/${g.id}`)} />
+      <SectionLabel>Board &amp; card games · online, pass and play, or vs computer</SectionLabel>
+      <GameList games={table} group={session.group} onPick={(g) => navigate(`/host/${g.id}`)} />
       <SectionLabel>Host tools</SectionLabel>
       <GameList games={tools} group={session.group} onPick={(g) => navigate(`/game/${g.id}`)} />
-      <SectionLabel>Coming soon</SectionLabel>
-      <GameList games={soon} group={session.group} />
+      {soon.length > 0 && (
+        <>
+          <SectionLabel>Coming soon</SectionLabel>
+          <GameList games={soon} group={session.group} />
+        </>
+      )}
     </Page>
   );
 }

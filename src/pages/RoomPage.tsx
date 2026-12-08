@@ -18,6 +18,12 @@ import TwentyQuestionsGame from '../room/TwentyQuestionsGame';
 import TriviaGame from '../room/TriviaGame';
 import GuessColleagueGame from '../room/GuessColleagueGame';
 import HotTakesGame from '../room/HotTakesGame';
+import LudoGame from '../room/LudoGame';
+import ChessGame from '../room/ChessGame';
+import CardGame from '../room/CardGame';
+import LineOfFiveGame from '../room/LineOfFiveGame';
+import FunnyAnswersGame from '../room/FunnyAnswersGame';
+import MafiaGame from '../room/MafiaGame';
 
 const GAMES: Record<string, typeof ImposterGame> = {
   imposter: ImposterGame,
@@ -27,10 +33,25 @@ const GAMES: Record<string, typeof ImposterGame> = {
   trivia: TriviaGame,
   'guess-the-colleague': GuessColleagueGame,
   'hot-takes': HotTakesGame,
+  ludo: LudoGame,
+  chess: ChessGame,
+  shapes: CardGame,
+  joker: CardGame,
+  'line-of-five': LineOfFiveGame,
+  'funny-answers': FunnyAnswersGame,
+  mafia: MafiaGame,
 };
 
 /** Phases where a game (or a round of it) has finished: a good moment to ask for a rating. */
 const FINISHED = ['final', 'result', 'over'];
+const screenKey = (v: RoomView) => {
+  const g = v.game as { phase?: string; round?: number; games?: number } | null;
+  return findGame(v.gameId ?? '')?.config?.table ? `${v.gameId}:${g?.games ?? ''}` : `${v.gameId}:${g?.phase}:${g?.round ?? ''}`;
+};
+const isFinished = (game: unknown) => {
+  const g = game as { phase?: string; status?: string } | null;
+  return FINISHED.includes(g?.phase ?? '') || (!!g?.status && g.status !== 'playing');
+};
 
 export default function RoomPage() {
   const { code = '' } = useParams();
@@ -73,12 +94,14 @@ export default function RoomPage() {
   return (
     <Page>
       <div className="mb-4 flex items-center gap-2">
-        <span className="flex-1 truncate text-lg font-bold">
+        <span className="min-w-0 flex-1 truncate text-lg font-bold">
           {here.mode === 'lobby' ? 'Lobby' : info ? gameName(info, here.group) : 'ZipPlay'}
           <span className="ml-2 text-sm font-semibold tracking-widest text-faint">{here.code}</span>
         </span>
         {here.isPublic && <Pill color="#2edb8a"><Globe size={14} />Public</Pill>}
-        {here.mode === 'game' && here.me.isHost && <Button variant="outline" className="!min-h-10 !px-3 text-sm" onClick={() => send('game:end')}>End game</Button>}
+        {here.mode === 'game' && here.me.isHost && (
+          <Button variant="outline" className="!min-h-9 shrink-0 !px-2.5 text-sm" onClick={() => send('game:end')}>End<span className="hidden sm:inline">&nbsp;game</span></Button>
+        )}
         {here.mode !== 'lobby' && <RulesButton gameId={here.gameId} group={here.group} />}
         {here.players.length > 1 && (
           <button type="button" aria-label="Report a player" onClick={() => setReporting(true)} className="rounded-full p-2 text-subtle hover:bg-surface"><Flag size={18} /></button>
@@ -94,12 +117,13 @@ export default function RoomPage() {
       )}
       {here.mode === 'lobby' && <Lobby view={here} />}
       {Game && (
-        // Re-keyed on every phase, so each new screen of a game slides in.
-        <div key={`${here.gameId}:${(here.game as { phase?: string; round?: number })?.phase}:${(here.game as { round?: number })?.round ?? ''}`} className="animate-phase-in">
+        // Re-keyed on every phase, so each new screen of a game slides in. Board and
+        // card games change phase every move, so they only re-key per game.
+        <div key={screenKey(here)} className="animate-phase-in">
           <Game view={here} />
         </div>
       )}
-      {Game && FINISHED.includes((here.game as { phase?: string })?.phase ?? '') && (
+      {Game && isFinished(here.game) && (
         <RateGame playId={here.playId} gameId={here.gameId!} group={here.group} />
       )}
       {here.mode === 'mirror' && here.mirror && <div className="animate-phase-in"><MirrorWatch view={here} /></div>}
