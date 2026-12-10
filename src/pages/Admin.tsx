@@ -32,6 +32,8 @@ interface Report {
   reason: string;
   autoKicked: boolean;
   at: number;
+  /** The reported player's last chat messages. */
+  chat?: string[];
 }
 interface FeedbackItem {
   id: string;
@@ -191,6 +193,11 @@ export default function Admin() {
                     <span className="text-subtle">· room {r.roomCode}{r.isPublic ? ' (public)' : ''} · {GROUP_POLICY[r.group]?.label}</span>
                     {r.autoKicked && <span className="rounded-md bg-bad/15 px-1.5 py-0.5 text-xs font-bold text-bad">removed</span>}
                     <span className="ml-auto text-faint">{new Date(r.at).toLocaleString()}</span>
+                    {r.chat && r.chat.length > 0 && (
+                      <ul className="w-full pl-7 text-subtle">
+                        {r.chat.map((m, j) => <li key={j} className="truncate">“{m}”</li>)}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>

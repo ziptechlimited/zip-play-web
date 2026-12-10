@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRoomSounds } from '../room/useRoomSounds';
 import { SoundToggle } from '../components/SoundToggle';
 import { Flag, Globe, LogOut, WifiOff } from 'lucide-react';
@@ -24,6 +24,8 @@ import CardGame from '../room/CardGame';
 import LineOfFiveGame from '../room/LineOfFiveGame';
 import FunnyAnswersGame from '../room/FunnyAnswersGame';
 import MafiaGame from '../room/MafiaGame';
+import { CallBar, Talk } from '../room/Talk';
+import { LateJoiners, OfflinePlayers, WatchingBanner } from '../room/Presence';
 
 const GAMES: Record<string, typeof ImposterGame> = {
   imposter: ImposterGame,
@@ -56,9 +58,12 @@ const isFinished = (game: unknown) => {
 export default function RoomPage() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
-  const { view, status, closed, resume, leave, send } = useRoom();
+  const { view, status, closed, resume, resuming, leave, send } = useRoom();
   useRoomSounds(view);
-  const [tried, setTried] = useState(false);
+  /** How getting back into this room's seat went: no seat here, ok, slow/offline (keep trying), or a real failure. */
+  const [outcome, setOutcome] = useState<'none' | 'ok' | 'offline' | 'failed' | null>(null);
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
   const [leaving, setLeaving] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [lastPlay, setLastPlay] = useState<{ playId: string; gameId: string } | null>(null);
@@ -70,10 +75,18 @@ export default function RoomPage() {
     if (here?.playId && here.gameId) setLastPlay({ playId: here.playId, gameId: here.gameId });
   }, [here?.playId, here?.gameId]);
 
+  // Try to take this device's seat back; after a slow/offline answer, try again once connected.
   useEffect(() => {
-    if (here || tried) return;
-    void resume(upper).then(() => setTried(true));
-  }, [here, tried, upper, resume]);
+    if (here) return;
+    if (outcome !== null && !(outcome === 'offline' && status === 'online')) return;
+    let current = true;
+    void resumeRef.current(upper).then((res) => {
+      if (current) setOutcome(res === null ? 'none' : res.ok ? 'ok' : (res.error as string) === 'offline' ? 'offline' : 'failed');
+    });
+    return () => {
+      current = false;
+    };
+  }, [here, outcome, status, upper]);
 
   if (closed && !here) {
     return (
@@ -85,14 +98,21 @@ export default function RoomPage() {
     );
   }
   if (!here) {
-    if (tried && status === 'online') return <Navigate to={`/join/${upper}`} replace />;
-    return <Page><p className="text-subtle">{status === 'offline' ? ERROR_TEXT.offline : 'Connecting…'}</p></Page>;
+    // Only send people to the join page when their seat is really gone, never because the network was slow.
+    if ((outcome === 'none' || outcome === 'failed') && !resuming && status === 'online') return <Navigate to={`/join/${upper}`} replace />;
+    return (
+      <Page>
+        <p className="text-subtle">{status === 'offline' ? ERROR_TEXT.offline : outcome === 'offline' ? 'Getting you back into your seat…' : 'Connecting…'}</p>
+        {outcome === 'offline' && <Button variant="outline" className="mt-4" onClick={() => setOutcome(null)}>Try again</Button>}
+      </Page>
+    );
   }
 
   const Game = here.mode === 'game' && here.gameId ? GAMES[here.gameId] : null;
   const info = here.gameId ? findGame(here.gameId) : undefined;
   return (
-    <Page>
+    // Room for the floating chat button below the last game button.
+    <Page className="pb-28">
       <div className="mb-4 flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-lg font-bold">
           {here.mode === 'lobby' ? 'Lobby' : info ? gameName(info, here.group) : 'ZipPlay'}
@@ -112,6 +132,10 @@ export default function RoomPage() {
       {status !== 'online' && (
         <div className="mb-4 flex items-center gap-2 rounded-2xl bg-warn/15 px-4 py-3 text-warn"><WifiOff size={18} /> Reconnecting…</div>
       )}
+      <CallBar view={here} />
+      <WatchingBanner view={here} />
+      <LateJoiners view={here} />
+      <OfflinePlayers view={here} />
       {here.mode === 'lobby' && lastPlay && (
         <RateGame playId={lastPlay.playId} gameId={lastPlay.gameId} group={here.group} title={`Enjoy ${findGame(lastPlay.gameId) ? gameName(findGame(lastPlay.gameId)!, here.group) : 'that game'}?`} />
       )}
@@ -127,6 +151,7 @@ export default function RoomPage() {
         <RateGame playId={here.playId} gameId={here.gameId!} group={here.group} />
       )}
       {here.mode === 'mirror' && here.mirror && <div className="animate-phase-in"><MirrorWatch view={here} /></div>}
+      <Talk view={here} />
       {reporting && <ReportDialog view={here} onClose={() => setReporting(false)} />}
       {leaving && (
         <Confirm title="Leave the room?" body={here.me.isHost ? 'Someone else will become host.' : 'You can join again with the code.'} ok="Leave"

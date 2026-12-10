@@ -40,7 +40,7 @@ export default function HostRoom() {
     setBusy(true);
     const pub = online && isPublic;
     if (pub && !user) return navigate(`/signin?next=/host/${gameId}`);
-    const res = await create({ name: name.trim(), avatar: sent, group: session.group, tier: session.tier, gameId, public: pub, auth: pub ? token : null });
+    const res = await create({ name: name.trim(), avatar: sent, group: session.group, tier: session.tier, gameId, public: pub, auth: token });
     if (res.ok && table && mode === 'computer') await addSeat('bot');
     if (res.ok && table && mode === 'pass') {
       const added = await addSeat('local', other.trim());

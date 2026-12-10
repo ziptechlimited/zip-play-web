@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ROOM_CODE_LENGTH, defaultAvatar, normalizeCode } from '@shared/engine';
-import { ERROR_TEXT, SERVER_URL, rememberName, savedName, useRoom } from '../lib/room';
+import { ERROR_TEXT, SERVER_URL, rememberName, savedName, savedSeatFor, useRoom } from '../lib/room';
 import { initialAvatar, presetOnly, rememberAvatar } from '../lib/avatar';
 import { useAuth } from '../lib/auth';
 import { AvatarPicker } from '../components/Avatar';
@@ -12,12 +12,14 @@ import { Button, Page } from '../components/ui';
 export default function Join() {
   const params = useParams();
   const navigate = useNavigate();
-  const { join } = useRoom();
+  const { join, resume } = useRoom();
   const [code, setCode] = useState(normalizeCode(params.code ?? ''));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [roomInfo, setRoomInfo] = useState<{ exists: boolean; players?: number; isPublic?: boolean } | null>(null);
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const cancelled = useRef(false);
+  useEffect(() => () => void (cancelled.current = true), []);
   const [name, setName] = useState(() => savedName() || user?.name || '');
   const [avatar, setAvatar] = useState(() => initialAvatar(user?.avatar));
   // Public rooms never show photos: use a preset in their place.
@@ -35,10 +37,30 @@ export default function Join() {
     return () => ctrl.abort();
   }, [code]);
 
+  // Opened the invite link again? This device already has a seat here: go straight back to it.
+  useEffect(() => {
+    const code0 = normalizeCode(params.code ?? '');
+    if (code0.length !== ROOM_CODE_LENGTH || !savedSeatFor(code0)) return;
+    setBusy(true);
+    void resume(code0).then((res) => {
+      if (cancelled.current) return;
+      setBusy(false);
+      if (res?.ok) navigate(`/room/${code0}`, { replace: true });
+    });
+    // Only on arrival.
+  }, []);
+
   const submit = async () => {
     setBusy(true);
     setError('');
-    const res = await join(code, name.trim(), sent);
+    let res = await join(code, name.trim(), sent, token);
+    // Their old connection hasn't timed out yet: keep trying for a little while.
+    for (let i = 0; i < 8 && !res.ok && res.error === 'seat_busy' && !cancelled.current; i++) {
+      setError(ERROR_TEXT.seat_busy);
+      await new Promise((r) => setTimeout(r, 3000));
+      res = await join(code, name.trim(), sent, token);
+    }
+    if (cancelled.current) return;
     setBusy(false);
     if (!res.ok) return setError(ERROR_TEXT[res.error] ?? ERROR_TEXT.bad_request);
     rememberName(name.trim());

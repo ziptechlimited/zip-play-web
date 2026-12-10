@@ -167,6 +167,11 @@ export default function Lobby({ view }: { view: RoomView }) {
               <span><b>Type clues in the app</b><br /><span className="text-sm text-subtle">Turn on when people are playing from different places.</span></span>
             </label>
           )}
+          <label className="mt-4 flex items-start gap-3 rounded-2xl bg-surface p-4">
+            <input type="checkbox" className="mt-1 size-5 accent-[var(--accent)]" checked={view.lateJoin !== 'host'}
+              onChange={(e) => run('room:setLateJoin', { mode: e.target.checked ? 'auto' : 'host' })} />
+            <span><b>Let late joiners in automatically</b><br /><span className="text-sm text-subtle">People who join mid-game watch, then play from the next round. Turn off to let them in yourself.</span></span>
+          </label>
           {selected && ROUNDS_LABEL[selected.id] && (
             <div className="mt-4 rounded-2xl bg-surface px-4 py-2">
               <Stepper label={ROUNDS_LABEL[selected.id]} value={rounds} min={3} max={30} onChange={setRounds} />

@@ -50,6 +50,8 @@ export default function HotTakesGame({ view }: { view: RoomView }) {
       <div className="mt-2">{take}</div>
       {voted ? (
         <p className="mt-5 text-center text-subtle">Voted! Waiting for the others…</p>
+      ) : !view.me.inRound ? (
+        <p className="mt-5 text-center text-subtle">Watching this one: you'll vote from the next take.</p>
       ) : agree === null ? (
         <div className="mt-5 grid grid-cols-2 gap-3">
           <Button variant="good" className="flex h-20 items-center justify-center gap-2 text-xl" onClick={() => setAgree(true)}><ThumbsUp />Agree</Button>

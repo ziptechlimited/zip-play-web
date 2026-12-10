@@ -59,7 +59,7 @@ export default function GuessColleagueGame({ view }: { view: RoomView }) {
               ) : (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {authors.filter((p) => p !== me).map((p) => (
-                    <button key={p} type="button" disabled={submitted} onClick={() => setPicks({ ...picks, [a.index]: p })}
+                    <button key={p} type="button" disabled={submitted || !view.me.inRound || !g.answers.some((x) => x.mine)} onClick={() => setPicks({ ...picks, [a.index]: p })}
                       className={`rounded-xl border px-3 py-1.5 text-sm font-semibold disabled:opacity-60 ${guess === p ? 'border-accent bg-accent/20' : 'border-line bg-elevated'}`}>
                       {nameOf(view, p)}
                     </button>

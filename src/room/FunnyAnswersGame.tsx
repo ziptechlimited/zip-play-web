@@ -58,7 +58,7 @@ export default function FunnyAnswersGame({ view }: { view: RoomView }) {
           <p className="mt-5 text-center font-bold">Tap the funniest answer 👇</p>
           <div className="mt-3 grid gap-2.5">
             {g.answers.map((a, i) => (
-              <button key={a.choice} type="button" disabled={a.mine} onClick={() => act({ type: 'vote', choice: a.choice })}
+              <button key={a.choice} type="button" disabled={a.mine || !view.me.inRound} onClick={() => act({ type: 'vote', choice: a.choice })}
                 className={`rounded-2xl border-2 p-4 text-left text-lg font-semibold transition animate-slide-up ${g.myVote === a.choice ? 'border-accent bg-accent/15' : 'border-line bg-surface hover:bg-elevated'} ${a.mine ? 'opacity-50' : ''}`}
                 style={{ animationDelay: `${i * 70}ms` }}>
                 “{a.text}”{a.mine && <span className="ml-2 text-xs font-bold uppercase text-faint">yours</span>}
